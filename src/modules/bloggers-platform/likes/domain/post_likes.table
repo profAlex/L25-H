@@ -1,0 +1,74 @@
+-- Тип Enum для статуса лайка (соответствует LikeStatus)
+CREATE TYPE like_status_enum AS ENUM ('None', 'Like', 'Dislike');
+
+CREATE TABLE public.post_likes (
+    post_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    status like_status_enum NOT NULL DEFAULT 'None',
+    added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- Один пользователь — один статус для поста
+    PRIMARY KEY (post_id, user_id),
+
+    CONSTRAINT fk_post_likes_post
+        FOREIGN KEY (post_id)
+        REFERENCES public.posts (id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_post_likes_user
+        FOREIGN KEY (user_id)
+        REFERENCES public.users (id)
+        ON DELETE CASCADE
+);
+
+-- ИНДЕКС ДЛЯ МГНОВЕННОЙ ВЫБОРКИ ПОСЛЕДНИХ 3 ЛАЙКОВ:
+-- Позволяет отдавать newestLikes моментально через ORDER BY added_at DESC LIMIT 3
+CREATE INDEX idx_post_likes_newest
+ON public.post_likes (post_id, added_at DESC)
+WHERE status = 'Like';
+
+
+// структура энтити, если бы мы его делали через тайп орм:
+
+export enum LikeStatus {
+    NONE = 'None',
+    LIKE = 'Like',
+    DISLIKE = 'Dislike',
+}
+
+@Entity('post_likes')
+// Частичный индекс для мгновенной выборки лайков (с сортировкой по убыванию времени)
+@Index('idx_post_likes_newest', ['postId', 'addedAt'], { where: "status = 'Like'" })
+export class PostLike {
+    @PrimaryColumn({ name: 'post_id', type: 'uuid' })
+    postId: string;
+
+    @PrimaryColumn({ name: 'user_id', type: 'uuid' })
+    userId: string;
+
+    @Column({
+        type: 'enum',
+        enum: LikeStatus,
+        default: LikeStatus.NONE,
+        nullable: false,
+    })
+    status: LikeStatus;
+
+    @Column({
+        name: 'added_at',
+        type: 'timestamp with time zone',
+        default: () => 'CURRENT_TIMESTAMP',
+        nullable: false,
+    })
+    addedAt: Date;
+
+    // Связь с постом
+    @ManyToOne(() => Post, (post) => post.likes, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'post_id', referencedColumnName: 'id' })
+    post: Post;
+
+    // Связь с пользователем
+    @ManyToOne(() => User, (user) => user.postLikes, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'user_id', referencedColumnName: 'id' })
+    user: User;
+}

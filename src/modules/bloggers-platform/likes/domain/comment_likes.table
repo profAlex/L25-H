@@ -1,0 +1,56 @@
+CREATE TABLE public.comment_likes (
+    comment_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    status like_status_enum NOT NULL DEFAULT 'None',
+    added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- Один пользователь — одна реакция на комментарий
+    PRIMARY KEY (comment_id, user_id),
+
+    CONSTRAINT fk_comment_likes_comment
+        FOREIGN KEY (comment_id)
+        REFERENCES public.comments (id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_comment_likes_user
+        FOREIGN KEY (user_id)
+        REFERENCES public.users (id)
+        ON DELETE CASCADE
+);
+
+
+// для работы через энтити:
+@Entity('comment_likes')
+export class CommentLike {
+    @PrimaryColumn({ name: 'comment_id', type: 'uuid' })
+    commentId: string;
+
+    @PrimaryColumn({ name: 'user_id', type: 'uuid' })
+    userId: string;
+
+    @Column({
+        type: 'enum',
+        enum: LikeStatus,
+        default: LikeStatus.NONE,
+        nullable: false,
+    })
+    status: LikeStatus;
+
+    @Column({
+        name: 'added_at',
+        type: 'timestamp with time zone',
+        default: () => 'CURRENT_TIMESTAMP',
+        nullable: false,
+    })
+    addedAt: Date;
+
+    // Связь с комментарием
+    @ManyToOne(() => Comment, (comment) => comment.likes, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'comment_id', referencedColumnName: 'id' })
+    comment: Comment;
+
+    // Связь с пользователем
+    @ManyToOne(() => User, (user) => user.commentLikes, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: 'user_id', referencedColumnName: 'id' })
+    user: User;
+}
