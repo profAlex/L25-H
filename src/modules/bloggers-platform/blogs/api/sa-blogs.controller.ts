@@ -30,8 +30,8 @@ import { CreateBlogPostInputDto } from './input-dto/create-blog-post.input-dto';
 import { GetPostById } from '../../posts/application/usecases/get-post-by-id.usecase';
 import { CreatePostForBlogCommand } from '../application/usecases/create-post.usecase';
 import { UpdateBlogInputDto } from '../dto/create-blog.dto';
-import { UpdateBlogCommand, UpdateBlogHandler } from '../application/usecases/update-blog-by-id.usecase';
-import { SQLUpdatePostInputDto, UpdatePostInputDto } from '../../posts/dto/create-post-input.dto';
+import { UpdateBlogCommand } from '../application/usecases/update-blog-by-id.usecase';
+import { SQLUpdatePostInputDto } from '../../posts/dto/create-post-input.dto';
 import {
     UpdatePostByBlogIdPostIdCommand,
 } from '../application/usecases/update-post-by-blog-id-post-id.usecase';

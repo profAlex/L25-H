@@ -46,7 +46,7 @@ import { GetBlogByIdQuery } from '../application/usecases/get-blog-by-id.usecase
 //         `;
 
 
-@ApiTags('Blogs endpoint')
+@ApiTags('Blogs API endpoints')
 @Controller('blogs')
 export class BlogsController {
     constructor(
