@@ -30,8 +30,8 @@ export class CreateQuestionCommandHandler implements ICommandHandler<CreateQuest
         });
 
         // сохраняем в PostgreSQL через Command-репозиторий
-        const createdBlogId = await this.questionsCommandRepository.SQLsaveCreate(newQuestion);
+        const createdQuestionId = await this.questionsCommandRepository.SQLsaveCreate(newQuestion);
 
-        return createdBlogId;
+        return createdQuestionId;
     }
 }

@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Blog } from '../../../bloggers-platform/blogs/domain/type-orm-blog.entity';
-import { SQLQuestionViewDto } from '../../api/view-dto/question.view-dto';
+import { SQLQuestionViewDto, SQLRawQuestionData } from '../../api/view-dto/question.view-dto';
 
 @Injectable()
 export class QuestionsQueryRepository {
@@ -27,7 +27,7 @@ export class QuestionsQueryRepository {
                 `q.created_at AS "createdAt"`,
                 `q.updated_at AS "updatedAt"`,
             ])
-            .getRawOne();
+            .getRawOne<SQLRawQuestionData>();
 
         if (!questionRow) {
             return null;
