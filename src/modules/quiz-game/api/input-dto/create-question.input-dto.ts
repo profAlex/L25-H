@@ -22,5 +22,5 @@ export class CreateQuestionInputDto {
             ? value.map((item) => (typeof item === 'string' ? item.trim() : item))
             : value,
     )
-    correct_answers: string[] = [];
+    correctAnswers: string[] = [];
 }

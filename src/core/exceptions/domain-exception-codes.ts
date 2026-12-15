@@ -15,6 +15,9 @@ export enum DomainExceptionCode {
   //blogs
   BlogNotFound = 25,
 
+  //questions
+  QuestionNotFound = 30,
+
   //posts
   PostNotFound = 36,
 

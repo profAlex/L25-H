@@ -1,9 +1,10 @@
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { BasicAuthGuard } from '../../authorisation/guards/basic/basic.auth-guard';
 import { CreateQuestionInputDto } from './input-dto/create-question.input-dto';
-import { Question } from '../domain/type-orm-question.entity';
+import { SQLQuestionViewDto } from './view-dto/question.view-dto';
+import { CreateQuestionCommand } from '../application/usecases/create-question.usecase';
+import { GetQuestionByIdQuery } from '../application/usecases/get-question-by-id.usecase';
 
 @ApiTags('Quiz SA API endpoints')
 @Controller('sa/quiz/questions')
@@ -16,13 +17,13 @@ export class SaQuizGameController{
     @HttpCode(HttpStatus.OK)
     async getAllQuestions(){}
 
-    @UseGuards(BasicAuthGuard)
+    // @UseGuards(BasicAuthGuard)
     @Post()
     @HttpCode(HttpStatus.CREATED)
-    async createNewQuestion(body: CreateQuestionInputDto){
+    async createNewQuestion(body: CreateQuestionInputDto):Promise<SQLQuestionViewDto>{
 
         const questionId = await this.commandBus.execute<string>(new CreateQuestionCommand(body));
 
-        return this.queryBus.execute<Question>(new GetQuestionByIdQuery(questionId));
+        return this.queryBus.execute<SQLQuestionViewDto>(new GetQuestionByIdQuery(questionId));
     }
 }

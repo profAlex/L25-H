@@ -1,0 +1,24 @@
+import { Question } from '../domain/type-orm-question.entity';
+import { Repository } from 'typeorm';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { SQLQuestion } from '../domain/sql-question.entity';
+
+@Injectable()
+export class QuestionsCommandRepository {
+    constructor(
+        @InjectRepository(Question)
+        private readonly questionRepository: Repository<Question>
+    ){}
+
+    async SQLsaveCreate(question: SQLQuestion): Promise<string> {
+        // сначала конвертируем доменную модель в TypeORM сущность
+        const questionEntity = Question.fromDomainToEntity(question);
+
+        // сохраняем через стандартный .save()
+        const savedEntity = await this.questionRepository.save(questionEntity);
+
+        // возвращаем сгенерированный базой ID (или тот который мы передали внутри доменной сущности)
+        return savedEntity.id;
+    }
+}
