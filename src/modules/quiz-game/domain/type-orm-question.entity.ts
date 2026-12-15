@@ -20,12 +20,12 @@ export class Question extends BaseDBEntity {
         const question = new Question();
 
         question.body = domainQuestion.body;
-        question.correct_answers = [...domainQuestion.correct_answers];
+        question.correct_answers = [...domainQuestion.correctAnswers];
         question.published = domainQuestion.published;
 
-        question.created_at = domainQuestion.created_at ? new Date(domainQuestion.created_at) : new Date();
-        question.updated_at = domainQuestion.updated_at ? new Date(domainQuestion.updated_at) : new Date();
-        question.deleted_at = domainQuestion.deleted_at ? new Date(domainQuestion.deleted_at) : null;
+        question.created_at = domainQuestion.createdAt ? new Date(domainQuestion.createdAt) : new Date();
+        question.updated_at = domainQuestion.updatedAt ? new Date(domainQuestion.updatedAt) : new Date();
+        question.deleted_at = domainQuestion.deletedAt ? new Date(domainQuestion.deletedAt) : null;
 
         return question;
     }
@@ -34,11 +34,11 @@ export class Question extends BaseDBEntity {
         return SQLQuestion.reconstructInstance({
             id: this.id,
             body: this.body,
-            correct_answers: this.correct_answers,
+            correctAnswers: this.correct_answers,
             published: this.published,
-            created_at: this.created_at,
-            updated_at: this.updated_at,
-            deleted_at: this.deleted_at,
+            createdAt: this.created_at,
+            updatedAt: this.updated_at,
+            deletedAt: this.deleted_at,
         })
 
     }

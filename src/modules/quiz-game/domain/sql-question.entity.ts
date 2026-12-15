@@ -1,31 +1,31 @@
 export class CreateSQLQuestionDto {
     body: string;
-    correct_answers: string[];
+    correctAnswers: string[];
 }
 
 export class UpdateQuestionInputDto {
     body: string;
-    correct_answers: string[];
+    correctAnswers: string[];
 }
 
 export class SQLQuestion {
     id: string;
     body: string;
-    correct_answers: string[];
+    correctAnswers: string[];
     published: boolean;
-    created_at: Date;
-    updated_at: Date;
-    deleted_at: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    deletedAt: Date | null;
 
     static createInstance(dto: CreateSQLQuestionDto): SQLQuestion {
         const new_question = new SQLQuestion();
         // ID генерируется на уровне БД (UUID) или задаётся до сохранения
         new_question.body = dto.body;
-        new_question.correct_answers = [...dto.correct_answers];
+        new_question.correctAnswers = [...dto.correctAnswers];
         new_question.published = false;
-        new_question.created_at = new Date();
-        new_question.updated_at = new Date();
-        new_question.deleted_at = null;
+        new_question.createdAt = new Date();
+        new_question.updatedAt = new Date();
+        new_question.deletedAt = null;
 
         return new_question;
     }
@@ -35,28 +35,28 @@ export class SQLQuestion {
         question.id = raw.id;
         question.body = raw.body;
 
-        const raw_answers = raw.correct_answers ?? raw.correctAnswers;
-        question.correct_answers = Array.isArray(raw_answers) ? [...raw_answers] : [];
+        const rawAnswers = raw.correct_answers ?? raw.correctAnswers;
+        question.correctAnswers = Array.isArray(rawAnswers) ? [...rawAnswers] : [];
 
         question.published = Boolean(raw.published);
 
-        const raw_created_at = raw.created_at ?? raw.createdAt;
-        const raw_updated_at = raw.updated_at ?? raw.updatedAt;
-        const raw_deleted_at = raw.deleted_at ?? raw.deletedAt;
+        const rawCreatedAt = raw.created_at ?? raw.createdAt;
+        const rawUpdatedAt = raw.updated_at ?? raw.updatedAt;
+        const rawDeletedAt = raw.deleted_at ?? raw.deletedAt;
 
-        question.created_at = raw_created_at ? new Date(raw_created_at) : new Date();
-        question.updated_at = raw_updated_at ? new Date(raw_updated_at) : new Date();
-        question.deleted_at = raw_deleted_at ? new Date(raw_deleted_at) : null;
+        question.createdAt = rawCreatedAt ? new Date(rawCreatedAt) : new Date();
+        question.updatedAt = rawUpdatedAt ? new Date(rawUpdatedAt) : new Date();
+        question.deletedAt = rawDeletedAt ? new Date(rawDeletedAt) : null;
 
         return question;
     }
 
     makeDeleted(): void {
-        if (this.deleted_at !== null) {
+        if (this.deletedAt !== null) {
             return;
         }
-        this.deleted_at = new Date();
-        this.updated_at = new Date();
+        this.deletedAt = new Date();
+        this.updatedAt = new Date();
     }
 
     updateQuestion(dto: UpdateQuestionInputDto): void {
@@ -68,16 +68,16 @@ export class SQLQuestion {
         }
 
         const is_answers_changed =
-            this.correct_answers.length !== dto.correct_answers.length ||
-            dto.correct_answers.some((answer, index) => answer !== this.correct_answers[index]);
+            this.correctAnswers.length !== dto.correctAnswers.length ||
+            dto.correctAnswers.some((answer, index) => answer !== this.correctAnswers[index]);
 
         if (is_answers_changed) {
-            this.correct_answers = [...dto.correct_answers];
+            this.correctAnswers = [...dto.correctAnswers];
             is_changed = true;
         }
 
         if (is_changed) {
-            this.updated_at = new Date();
+            this.updatedAt = new Date();
         }
     }
 
@@ -86,6 +86,6 @@ export class SQLQuestion {
             return;
         }
         this.published = published;
-        this.updated_at = new Date();
+        this.updatedAt = new Date();
     }
 }
