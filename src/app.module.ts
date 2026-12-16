@@ -17,6 +17,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { AppConfig } from './core/app.config';
 import { SecurityDevicesModule } from './modules/security/security.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { QuizGameModule } from './modules/quiz-game/quiz-game.module';
 
 @Module({
     //все модули должны быть заимпортированы в корневой модуль, либо напрямую, либо по цепочке (через другие модули)
@@ -46,6 +47,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         configModule,
         CoreModule,
         SecurityDevicesModule,
+        QuizGameModule,
     ],
     controllers: [AppController],
     providers: [
