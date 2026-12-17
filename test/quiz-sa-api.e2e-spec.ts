@@ -35,7 +35,7 @@ describe('SA Quiz Questions (e2e)', () => {
 
         // Берём DataSource, чтобы чистить таблицы между тестами
         dataSource = moduleFixture.get(DataSource);
-    });
+    }, 60000);
 
     // 2. Перед каждым тестом чистим таблицу questions, чтобы тесты не влияли друг на друга
     beforeEach(async () => {

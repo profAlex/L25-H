@@ -15,22 +15,27 @@ export class Question extends BaseDBEntity {
     @Column({ type: 'boolean', default: false, nullable: false })
     published: boolean;
 
-
-    static fromDomainToEntity(domainQuestion: SQLQuestion) :Question {
+    static fromDomainToEntity(domainQuestion: SQLQuestion): Question {
         const question = new Question();
 
         question.body = domainQuestion.body;
         question.correct_answers = [...domainQuestion.correctAnswers];
         question.published = domainQuestion.published;
 
-        question.created_at = domainQuestion.createdAt ? new Date(domainQuestion.createdAt) : new Date();
-        question.updated_at = domainQuestion.updatedAt ? new Date(domainQuestion.updatedAt) : new Date();
-        question.deleted_at = domainQuestion.deletedAt ? new Date(domainQuestion.deletedAt) : null;
+        question.created_at = domainQuestion.createdAt
+            ? new Date(domainQuestion.createdAt)
+            : new Date();
+        question.updated_at = domainQuestion.updatedAt
+            ? new Date(domainQuestion.updatedAt)
+            : new Date();
+        question.deleted_at = domainQuestion.deletedAt
+            ? new Date(domainQuestion.deletedAt)
+            : null;
 
         return question;
     }
 
-    toDomain():SQLQuestion{
+    toDomain(): SQLQuestion {
         return SQLQuestion.reconstructInstance({
             id: this.id,
             body: this.body,
@@ -39,7 +44,6 @@ export class Question extends BaseDBEntity {
             createdAt: this.created_at,
             updatedAt: this.updated_at,
             deletedAt: this.deleted_at,
-        })
-
+        });
     }
 }
