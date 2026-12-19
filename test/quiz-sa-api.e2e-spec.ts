@@ -1,54 +1,49 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
+import { pipesSetup } from '../src/setup/pipes.setup';
+
 
 describe('SA Quiz Questions (e2e)', () => {
     let app: INestApplication;
     let dataSource: DataSource;
 
-    // Basic Auth заголовок: "Basic " + base64("admin:qwerty")
     const validBasicAuth =
         'Basic ' + Buffer.from('admin:qwerty').toString('base64');
     const invalidBasicAuth =
         'Basic ' + Buffer.from('admin:wrong').toString('base64');
 
-    // 1. Поднимаем приложение один раз перед всеми тестами в файле
     beforeAll(async () => {
         const moduleFixture: TestingModule = await Test.createTestingModule({
             imports: [AppModule],
         }).compile();
 
         app = moduleFixture.createNestApplication();
-
-        // Повторяем настройки из main.ts, чтобы валидация работала как на проде
-        app.useGlobalPipes(
-            new ValidationPipe({
-                transform: true,
-                whitelist: true,
-                stopAtFirstError: true,
-            }),
-        );
+        pipesSetup(app);
 
         await app.init();
 
-        // Берём DataSource, чтобы чистить таблицы между тестами
         dataSource = moduleFixture.get(DataSource);
+
+        if (!dataSource?.isInitialized || !app.getHttpServer()) {
+            throw new Error('DataSource or HTTP server is not initialized correctly');
+        }
     }, 60000);
 
-    // 2. Перед каждым тестом чистим таблицу questions, чтобы тесты не влияли друг на друга
     beforeEach(async () => {
         await dataSource.query('TRUNCATE TABLE "questions" CASCADE;');
     });
 
-    // 3. После всех тестов корректно закрываем приложение и соединения с БД
     afterAll(async () => {
-        await app.close();
+        if (app) {
+            await app.close();
+        }
     });
 
     describe('POST /sa/quiz/questions', () => {
-        it('должен создать вопрос и вернуть 201 + SQLQuestionViewDto', async () => {
+        it('должен создать вопрос, вернуть 201 + SQLQuestionViewDto и применить трансформации (transform: true)', async () => {
             const payload = {
                 body: 'Какой порт по умолчанию использует PostgreSQL?',
                 correctAnswers: ['5432'],
@@ -58,9 +53,8 @@ describe('SA Quiz Questions (e2e)', () => {
                 .post('/sa/quiz/questions')
                 .set('Authorization', validBasicAuth)
                 .send(payload)
-                //.expect(201);
+                .expect(201);
 
-            // Проверяем форму ответа (SQLQuestionViewDto)
             expect(res.body).toMatchObject({
                 id: expect.any(String),
                 body: payload.body,
@@ -68,19 +62,59 @@ describe('SA Quiz Questions (e2e)', () => {
                 published: false,
             });
 
-            // Проверяем, что даты пришли в виде валидных ISO-строк
             expect(typeof res.body.createdAt).toBe('string');
             expect(typeof res.body.updatedAt).toBe('string');
             expect(Number.isNaN(Date.parse(res.body.createdAt))).toBe(false);
             expect(Number.isNaN(Date.parse(res.body.updatedAt))).toBe(false);
 
-            // Дополнительно проверяем, что запись реально лежит в БД
             const rowsInDb = await dataSource.query(
                 'SELECT id, body, published FROM "questions" WHERE id = $1;',
                 [res.body.id],
             );
             expect(rowsInDb).toHaveLength(1);
             expect(rowsInDb[0].published).toBe(false);
+        });
+
+        it('должен вырезать лишние поля из тела запроса (проверка whitelist: true)', async () => {
+            const payload = {
+                body: 'Какой порт по умолчанию использует PostgreSQL?',
+                correctAnswers: ['5432'],
+                hacked: true,
+                published: true,
+            };
+
+            const res = await request(app.getHttpServer())
+                .post('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .send(payload)
+                .expect(201);
+
+            expect(res.body).not.toHaveProperty('hacked');
+            expect(res.body.published).toBe(false);
+        });
+
+        it('должен вернуть 400 в формате exceptionFactory (проверка DomainException / errorFormatter)', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .send({
+                    body: 'Короткий',
+                    correctAnswers: ['ответ'],
+                })
+                .expect(400);
+
+            expect(res.body).toMatchObject({
+                errorsMessages: expect.arrayContaining([
+                    expect.objectContaining ({
+                        field: 'body',
+                        message: 'body must be longer than or equal to 10 characters',
+                    }),
+                ])
+            });
+            expect(res.body).not.toHaveProperty('statusCode');
+
+            const rowsInDb = await dataSource.query('SELECT * FROM "questions";');
+            expect(rowsInDb).toHaveLength(0);
         });
 
         it('должен вернуть 400, если body короче 10 символов или correctAnswers пустой', async () => {
@@ -102,7 +136,6 @@ describe('SA Quiz Questions (e2e)', () => {
                 })
                 .expect(400);
 
-            // Убеждаемся, что ничего не записалось в БД
             const rowsInDb = await dataSource.query('SELECT * FROM "questions";');
             expect(rowsInDb).toHaveLength(0);
         });
@@ -113,7 +146,6 @@ describe('SA Quiz Questions (e2e)', () => {
                 correctAnswers: ['ответ'],
             };
 
-            // Если @UseGuards(BasicAuthGuard) включён на контроллере:
             await request(app.getHttpServer())
                 .post('/sa/quiz/questions')
                 .send(payload)
@@ -126,4 +158,34 @@ describe('SA Quiz Questions (e2e)', () => {
                 .expect(401);
         });
     });
+
+
+    // перенести в другой спек для проверки эндпоинта ГЕТ
+    // describe('GET /sa/quiz/questions (transform: true)', () => {
+    //     beforeEach(async () => {
+    //         await request(app.getHttpServer())
+    //             .post('/sa/quiz/questions')
+    //             .set('Authorization', validBasicAuth)
+    //             .send({
+    //                 body: 'Какой порт по умолчанию использует PostgreSQL?',
+    //                 correctAnswers: ['5432'],
+    //             })
+    //             .expect(201);
+    //     });
+    //
+    //     it('должен применить дефолты query-параметров и нормализовать пустой bodySearchTerm', async () => {
+    //         const res = await request(app.getHttpServer())
+    //             .get('/sa/quiz/questions?bodySearchTerm=&pageNumber=1&pageSize=10')
+    //             .set('Authorization', validBasicAuth)
+    //             .expect(200);
+    //
+    //         expect(res.body).toMatchObject({
+    //             page: 1,
+    //             pageSize: 10,
+    //             totalCount: 1,
+    //             items: expect.any(Array),
+    //         });
+    //         expect(res.body.items).toHaveLength(1);
+    //     });
+    // });
 });

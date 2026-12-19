@@ -23,11 +23,14 @@ export class SaQuizGameController {
         private readonly commandBus: CommandBus,
     ) {}
 
-    // @UseGuards(BasicAuthGuard)
+    // returns a bunch of questions with pagination and required search params
+    @UseGuards(BasicAuthGuard)
     @Get()
     @HttpCode(HttpStatus.OK)
     async getAllQuestions() {}
 
+
+    // creates post with admin account
     @UseGuards(BasicAuthGuard)
     @Post()
     @HttpCode(HttpStatus.CREATED)
