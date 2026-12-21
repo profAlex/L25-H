@@ -27,7 +27,12 @@ export class SaQuizGameController {
     @UseGuards(BasicAuthGuard)
     @Get()
     @HttpCode(HttpStatus.OK)
-    async getAllQuestions() {}
+    async getAllQuestions() {
+
+        return this.queryBus.execute<SQLQuestionViewDto>(
+            new GetQuestionByIdQuery(questionId),
+        );
+    }
 
 
     // creates post with admin account
