@@ -21,6 +21,8 @@ export class GetQuestionsQueryParamsInputDto extends BaseQueryParams {
         const trimmed = value.trim();
         return trimmed === '' ? undefined : trimmed;
     })
+    // для @IsOptional() значения undefined или null - это ок, остальные проверки пропустятся и запишется з
+    // начения undefined или null соответственно, в противном случае будут выполнятся ижеследующие проверки
     @IsOptional()
     @IsString()
     bodySearchTerm: string;
