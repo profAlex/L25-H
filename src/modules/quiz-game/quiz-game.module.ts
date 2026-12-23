@@ -12,13 +12,7 @@ import { QuestionsQueryRepository } from './infrastructure/query/questions.query
 
     controllers: [SaQuizGameController, /*QuizGameController*/],
     providers: [
-        // DeleteUserHandler,
-        // GetUserByIdOrNotFoundHandler,
-        // CreateUserHandler,
-        // GetAllUsersQueryHandler,
-        // UsersCommandRepository,
-        // UsersQueryRepository,
-        // CryptoService,
+
         CreateQuestionCommandHandler,
         GetQuestionByIdQueryHandler,
         QuestionsCommandRepository,

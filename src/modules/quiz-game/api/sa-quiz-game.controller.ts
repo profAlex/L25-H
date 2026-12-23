@@ -1,11 +1,13 @@
-import { CommandBus, Query, QueryBus } from '@nestjs/cqrs';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import {
     Body,
     Controller,
     Get,
     HttpCode,
-    HttpStatus, Param,
+    HttpStatus,
+    Param,
     Post,
+    Query,
     UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -16,6 +18,7 @@ import { GetQuestionByIdQuery } from '../application/usecases/get-question-by-id
 import { BasicAuthGuard } from '../../authorisation/guards/basic/basic.auth-guard';
 import { GetQuestionsQueryParamsInputDto } from './input-dto/get-questions-query-params.input-dto';
 import { PaginatedQuestionViewDto } from './view-dto/paginated-question.view-dto';
+import { GetAllQuestionsQuery } from '../application/usecases/get-all-questions.usecase';
 
 @ApiTags('Quiz SA API endpoints')
 @Controller('sa/quiz/questions')
@@ -29,13 +32,13 @@ export class SaQuizGameController {
     @UseGuards(BasicAuthGuard)
     @Get()
     @HttpCode(HttpStatus.OK)
-    async getAllQuestions(@Query() queryParams:GetQuestionsQueryParamsInputDto): Promise<PaginatedQuestionViewDto> {
-
+    async getAllQuestions(
+        @Query() queryParams: GetQuestionsQueryParamsInputDto,
+    ): Promise<PaginatedQuestionViewDto> {
         return this.queryBus.execute<PaginatedQuestionViewDto>(
-            new GetAllQuestions(queryParams),
+            new GetAllQuestionsQuery(queryParams),
         );
     }
-
 
     // creates post with admin account
     @UseGuards(BasicAuthGuard)

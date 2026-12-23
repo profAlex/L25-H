@@ -79,7 +79,7 @@ export class SQLBlogViewDto {
                 return parsed.toISOString();
             }
         }
-        // Защита: если дата null/undefined или кривая строка
+        // защита от ситуации когда дата null/undefined или кривая строка
         return new Date().toISOString();
     }
 

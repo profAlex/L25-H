@@ -4,8 +4,8 @@ import { QuestionsSortBy } from './questions-sort-by';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional, IsString } from 'class-validator';
 
-enum PublishedStatus {
-    All = 'all',
+export enum PublishedStatus {
+    AllAvailable = 'all',
     Published = 'published',
     NotPublished = 'notPublished',
 }
@@ -30,9 +30,9 @@ export class GetQuestionsQueryParamsInputDto extends BaseQueryParams {
     @ApiProperty({
         required: false,
         enum: PublishedStatus,
-        default: PublishedStatus.All,
+        default: PublishedStatus.AllAvailable,
     })
-    @Transform(({value}) => value ?? PublishedStatus.All) // независимо от того где находится трансформ - он будет применяться первым
+    @Transform(({value}) => value ?? PublishedStatus.AllAvailable) // независимо от того где находится трансформ - он будет применяться первым
     @IsOptional()
     @IsEnum(PublishedStatus)
     publishedStatus: PublishedStatus;

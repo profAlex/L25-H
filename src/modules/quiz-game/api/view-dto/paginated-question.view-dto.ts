@@ -6,14 +6,14 @@ export class PaginatedQuestionViewDto{
         type: () => Object, // ленивый резолвер для Swagger
         isArray: true,
     })
-    items: SQLQuestionViewDto[];
+    items: SQLQuestionViewDto[] | [];
     pagesCount: number;
     page: number;
     pageSize: number;
     totalCount: number;
 
     constructor(data: {
-        items: SQLQuestionViewDto[];
+        items: SQLQuestionViewDto[] | [];
         size: number; // размер страницы, т.е. количество записей которое надо отразить на странице, pageSize
         page: number; // номер страницы
         totalCount: number;
@@ -26,7 +26,7 @@ export class PaginatedQuestionViewDto{
     }
 
     public static mapToView(data: {
-        items: SQLQuestionViewDto[];
+        items: SQLQuestionViewDto[] | [];
         size: number; // размер страницы, т.е. количество записей которое надо отразить на странице, pageSize
         page: number; // номер страницы
         totalCount: number;
