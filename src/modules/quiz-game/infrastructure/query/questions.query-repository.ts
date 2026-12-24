@@ -65,6 +65,23 @@ export class QuestionsQueryRepository {
         // место для джоинов
         queryBuilder.where('q.deleted_at IS NULL')
 
+        // для выборки по условию published
+        const publishedSearchMap: Record<PublishedStatus, string> = {
+            [PublishedStatus.AllAvailable]: '(q.published = false OR q.published = true)',
+            [PublishedStatus.Published]: 'q.published = true',
+            [PublishedStatus.NotPublished]: 'q.published = false',
+        };
+
+        const searchByPublished = publishedSearchMap[publishedStatus] || 'q.published = false OR q.published = true';
+        queryBuilder.andWhere(searchByPublished);
+
+        // страховка от того, если bodySearchTerm не передан (undefined), в SQL уйдёт '%undefined%'
+        if (bodySearchTerm) {
+            queryBuilder.andWhere('q.body ILIKE :sentBodySearchTerm', {
+                sentBodySearchTerm: `%${bodySearchTerm}%`,
+            });
+        }
+
         const totalCount = await queryBuilder.getCount();
 
         // это для упорядочивания по полям/колонкам
@@ -86,17 +103,6 @@ export class QuestionsQueryRepository {
         queryBuilder.offset(skip);
         queryBuilder.limit(pageSize);
 
-        // для выборки по условию published
-        const publishedSearchMap: Record<PublishedStatus, string> = {
-            [PublishedStatus.AllAvailable]: '(q.published = false OR q.published = true)',
-            [PublishedStatus.Published]: 'q.published = true',
-            [PublishedStatus.NotPublished]: 'q.published = false',
-        };
-
-        const searchByPublished = publishedSearchMap[publishedStatus] || 'q.published = false OR q.published = true';
-        queryBuilder.andWhere(searchByPublished);
-        queryBuilder.andWhere('q.body ILIKE :sentBodySearchTerm', {sentBodySearchTerm: `%${bodySearchTerm}%`});
-
         queryBuilder.select([
             'q.id AS "id"',
             'q.body AS "body"',
@@ -117,7 +123,7 @@ export class QuestionsQueryRepository {
             });
         }
 
-        const mappedQuestionsView = questionRows.map((row:any) => SQLQuestionViewDto.mapToView(row));
+        const mappedQuestionsView = questionRows.map((row:any) => SQLQuestionViewDto.mapFromDbRaw(row));
         return PaginatedQuestionViewDto.mapToView({
             items:mappedQuestionsView,
             size: pageSize,
@@ -127,79 +133,5 @@ export class QuestionsQueryRepository {
     }
 
 
-    async SQLgetAllQuestions(
-        queryParams: GetQuestionsQueryParamsInputDto,
-    ): Promise<PaginatedQuestionViewDto> {
-        const {
-            pageNumber,
-            pageSize,
-            sortDirection,
-            bodySearchTerm,
-            publishedStatus,
-            sortBy,
-        } = queryParams;
 
-        const queryBuilder = this.questionRepository.createQueryBuilder('q');
-
-        queryBuilder.where('q.deleted_at IS NULL');
-
-        // фильтры
-        if (publishedStatus === PublishedStatus.Published) {
-            queryBuilder.andWhere('q.published = :published', { published: true });
-        } else if (publishedStatus === PublishedStatus.NotPublished) {
-            queryBuilder.andWhere('q.published = :published', { published: false });
-        }
-
-        if (bodySearchTerm) {
-            const escapedTerm = bodySearchTerm.replace(/[%_\\]/g, '\\$&');
-            queryBuilder.andWhere('q.body ILIKE :sentBodySearchTerm', {
-                sentBodySearchTerm: `%${escapedTerm}%`,
-            });
-        }
-
-        // считаем totalCount уже с учётом фильтров
-        const totalCount = await queryBuilder.getCount();
-
-        // 3. Сортировка + tie-breaker для стабильной пагинации
-        const columnSortingMap: Record<QuestionsSortBy, string> = {
-            [QuestionsSortBy.Body]: 'q.body',
-            [QuestionsSortBy.Published]: 'q.published',
-            [QuestionsSortBy.CreatedAt]: 'q.created_at',
-            [QuestionsSortBy.UpdatedAt]: 'q.updated_at',
-        };
-
-        const sortByColumn = columnSortingMap[sortBy] ?? 'q.created_at';
-        const sortByDirection: 'ASC' | 'DESC' =
-            sortDirection?.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
-
-        queryBuilder
-            .orderBy(sortByColumn, sortByDirection)
-            .addOrderBy('q.id', 'ASC');
-
-        // 4. Пагинация и выборка нужных колонок
-        const skip = queryParams.calculateSkip();
-        queryBuilder.offset(skip).limit(pageSize);
-
-        queryBuilder.select([
-            'q.id AS "id"',
-            'q.body AS "body"',
-            'q.correct_answers AS "correctAnswers"',
-            'q.published AS "published"',
-            'q.created_at AS "createdAt"',
-            'q.updated_at AS "updatedAt"',
-        ]);
-
-        const questionRows = await queryBuilder.getRawMany<SQLRawQuestionData>();
-
-        const mappedQuestionsView = questionRows.map((row) =>
-            SQLQuestionViewDto.mapFromDbRaw(row),
-        );
-
-        return PaginatedQuestionViewDto.mapToView({
-            items: mappedQuestionsView,
-            size: pageSize,
-            page: pageNumber,
-            totalCount,
-        });
-    }
 }

@@ -6,13 +6,14 @@ import { CreateQuestionCommandHandler } from './application/usecases/create-ques
 import { GetQuestionByIdQueryHandler } from './application/usecases/get-question-by-id.usecase';
 import { QuestionsCommandRepository } from './infrastructure/questions.command-repository';
 import { QuestionsQueryRepository } from './infrastructure/query/questions.query-repository';
+import { GetAllQuestionsQueryHandler } from './application/usecases/get-all-questions.usecase';
 
 @Module({
     imports: [TypeOrmModule.forFeature([Question])],
 
     controllers: [SaQuizGameController, /*QuizGameController*/],
     providers: [
-
+        GetAllQuestionsQueryHandler,
         CreateQuestionCommandHandler,
         GetQuestionByIdQueryHandler,
         QuestionsCommandRepository,

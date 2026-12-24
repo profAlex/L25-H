@@ -21,6 +21,8 @@ export class GetQuestionsQueryParamsInputDto extends BaseQueryParams {
         const trimmed = value.trim();
         return trimmed === '' ? undefined : trimmed;
     })
+    // ОДНАКО! если параметр вообще не пришел, т.е. его даже не распарсило, то Transform выше даже и не вызовется, поэтому для таких случаев нужны проверки ниже
+    // также нижние проверки нужны когда пришел мусор в типа ?publishedStatus=qwerty
     // для @IsOptional() значения undefined или null - это ок, остальные проверки пропустятся и запишется з
     // начения undefined или null соответственно, в противном случае будут выполнятся ижеследующие проверки
     @IsOptional()
@@ -32,18 +34,30 @@ export class GetQuestionsQueryParamsInputDto extends BaseQueryParams {
         enum: PublishedStatus,
         default: PublishedStatus.AllAvailable,
     })
-    @Transform(({value}) => value ?? PublishedStatus.AllAvailable) // независимо от того где находится трансформ - он будет применяться первым
+    @Transform(({ value }) => {
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            return trimmed === '' ? PublishedStatus.AllAvailable : trimmed;
+        }
+        return value ?? PublishedStatus.AllAvailable;
+    })
     @IsOptional()
     @IsEnum(PublishedStatus)
-    publishedStatus: PublishedStatus;
+    publishedStatus: PublishedStatus = PublishedStatus.AllAvailable;
 
     @ApiProperty({
         required: false,
         enum: QuestionsSortBy,
         default: QuestionsSortBy.CreatedAt,
     })
-    @Transform(({ value }) => value ?? QuestionsSortBy.CreatedAt)
+    @Transform(({ value }) => {
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            return trimmed === '' ? undefined : trimmed;
+        }
+        return value ?? QuestionsSortBy.CreatedAt;
+    })
     @IsOptional()
     @IsEnum(QuestionsSortBy)
-    sortBy: QuestionsSortBy;
+    sortBy: QuestionsSortBy = QuestionsSortBy.CreatedAt;
 }

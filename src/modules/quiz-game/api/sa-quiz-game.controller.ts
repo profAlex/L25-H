@@ -35,6 +35,7 @@ export class SaQuizGameController {
     async getAllQuestions(
         @Query() queryParams: GetQuestionsQueryParamsInputDto,
     ): Promise<PaginatedQuestionViewDto> {
+        console.log("внутри контроллера: ", queryParams);
         return this.queryBus.execute<PaginatedQuestionViewDto>(
             new GetAllQuestionsQuery(queryParams),
         );

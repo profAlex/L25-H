@@ -160,32 +160,163 @@ describe('SA Quiz Questions (e2e)', () => {
     });
 
 
-    // перенести в другой спек для проверки эндпоинта ГЕТ
-    // describe('GET /sa/quiz/questions (transform: true)', () => {
-    //     beforeEach(async () => {
-    //         await request(app.getHttpServer())
-    //             .post('/sa/quiz/questions')
-    //             .set('Authorization', validBasicAuth)
-    //             .send({
-    //                 body: 'Какой порт по умолчанию использует PostgreSQL?',
-    //                 correctAnswers: ['5432'],
-    //             })
-    //             .expect(201);
-    //     });
-    //
-    //     it('должен применить дефолты query-параметров и нормализовать пустой bodySearchTerm', async () => {
-    //         const res = await request(app.getHttpServer())
-    //             .get('/sa/quiz/questions?bodySearchTerm=&pageNumber=1&pageSize=10')
-    //             .set('Authorization', validBasicAuth)
-    //             .expect(200);
-    //
-    //         expect(res.body).toMatchObject({
-    //             page: 1,
-    //             pageSize: 10,
-    //             totalCount: 1,
-    //             items: expect.any(Array),
-    //         });
-    //         expect(res.body.items).toHaveLength(1);
-    //     });
-    // });
+    describe('GET /sa/quiz/questions', () => {
+        // Сид: 3 вопроса (1 опубликуем напрямую в БД, 2 оставим неопубликованными)
+        async function seedQuestions() {
+            const first = await request(app.getHttpServer())
+                .post('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .send({
+                    body: 'Какой порт по умолчанию использует PostgreSQL?',
+                    correctAnswers: ['5432'],
+                })
+                .expect(201);
+
+            const second = await request(app.getHttpServer())
+                .post('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .send({
+                    body: 'Что делает оператор ILIKE в PostgreSQL?',
+                    correctAnswers: ['поиск без учёта регистра'],
+                })
+                .expect(201);
+
+            const third = await request(app.getHttpServer())
+                .post('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .send({
+                    body: 'Какой тип данных подходит для бинарного JSON в Postgres?',
+                    correctAnswers: ['jsonb'],
+                })
+                .expect(201);
+
+            await dataSource.query(
+                'UPDATE "questions" SET "published" = true WHERE "id" = $1;',
+                [first.body.id],
+            );
+
+            return {
+                publishedId: first.body.id as string,
+                unpublishedIds: [second.body.id, third.body.id] as string[],
+            };
+        }
+
+        it('должен вернуть 401 без авторизации', async () => {
+            await request(app.getHttpServer())
+                .get('/sa/quiz/questions')
+                .expect(401);
+        });
+
+        it('должен вернуть список с дефолтной пагинацией и pagesCount', async () => {
+            await seedQuestions();
+
+            const res = await request(app.getHttpServer())
+                .get('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            // console.log(res.body);
+
+            expect(res.body).toMatchObject({
+                page: 1,
+                pageSize: 10,
+                totalCount: 3,
+                pagesCount: 1,
+                items: expect.any(Array),
+            });
+            expect(res.body.items).toHaveLength(3);
+            expect(res.body.items[0]).toMatchObject({
+                id: expect.any(String),
+                body: expect.any(String),
+                correctAnswers: expect.any(Array),
+                published: expect.any(Boolean),
+                createdAt: expect.any(String),
+                updatedAt: expect.any(String),
+            });
+        });
+
+        it('должен фильтровать по publishedStatus (published / notPublished / all) и пересчитывать totalCount', async () => {
+            const { publishedId } = await seedQuestions();
+
+            const publishedRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?publishedStatus=published')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(publishedRes.body.totalCount).toBe(1);
+            expect(publishedRes.body.pagesCount).toBe(1);
+            expect(publishedRes.body.items).toHaveLength(1);
+            expect(publishedRes.body.items[0].id).toBe(publishedId);
+
+            const notPublishedRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?publishedStatus=notPublished')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(notPublishedRes.body.totalCount).toBe(2);
+            expect(notPublishedRes.body.items).toHaveLength(2);
+            expect(
+                notPublishedRes.body.items.every((q: { published: boolean }) => !q.published),
+            ).toBe(true);
+
+            const allRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?publishedStatus=all')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(allRes.body.totalCount).toBe(3);
+            expect(allRes.body.items).toHaveLength(3);
+        });
+
+        it('должен искать по bodySearchTerm без учёта регистра и игнорировать пустой параметр', async () => {
+            await seedQuestions();
+
+            const emptyTermRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?bodySearchTerm=')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(emptyTermRes.body.totalCount).toBe(3);
+
+            const searchRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?bodySearchTerm=postgresql')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(searchRes.body.totalCount).toBe(2);
+            expect(searchRes.body.items).toHaveLength(2);
+        });
+
+        it('должен корректно применять pageNumber, pageSize и sortDirection', async () => {
+            await seedQuestions();
+
+            const pageRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?pageNumber=2&pageSize=2&sortBy=body&sortDirection=asc')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(pageRes.body).toMatchObject({
+                page: 2,
+                pageSize: 2,
+                totalCount: 3,
+                pagesCount: 2,
+            });
+            expect(pageRes.body.items).toHaveLength(1);
+        });
+
+        it('должен вернуть 400 при невалидном publishedStatus', async () => {
+            const res = await request(app.getHttpServer())
+                .get('/sa/quiz/questions?publishedStatus=invalid')
+                .set('Authorization', validBasicAuth)
+                .expect(400);
+
+            expect(res.body).toMatchObject({
+                errorsMessages: expect.arrayContaining([
+                    expect.objectContaining({
+                        field: 'publishedStatus',
+                    }),
+                ]),
+            });
+        });
+    });
 });

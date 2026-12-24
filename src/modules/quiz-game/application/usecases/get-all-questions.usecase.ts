@@ -19,7 +19,6 @@ export class GetAllQuestionsQueryHandler
 
     async execute(query: GetAllQuestionsQuery): Promise<PaginatedQuestionViewDto> {
 
-        return this.questionsQueryRepository.SQLgetAllQuestions(query);
-
+        return this.questionsQueryRepository.SQLgetAllQuestions(query.queryParams);
     }
 }

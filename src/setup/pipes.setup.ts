@@ -3,7 +3,6 @@ import {
     ValidationError,
     ValidationPipe,
 } from '@nestjs/common';
-import { Error } from 'mongoose';
 import {
     DomainException,
     Extension,
