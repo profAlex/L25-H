@@ -1,7 +1,7 @@
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import {
     Body,
-    Controller,
+    Controller, Delete,
     Get,
     HttpCode,
     HttpStatus,
@@ -19,6 +19,9 @@ import { BasicAuthGuard } from '../../authorisation/guards/basic/basic.auth-guar
 import { GetQuestionsQueryParamsInputDto } from './input-dto/get-questions-query-params.input-dto';
 import { PaginatedQuestionViewDto } from './view-dto/paginated-question.view-dto';
 import { GetAllQuestionsQuery } from '../application/usecases/get-all-questions.usecase';
+import { createUuidPipe } from '../../../core/exceptions/custom-uuid-pipe.exception';
+import { DeleteBlogByIdCommand } from '../../bloggers-platform/blogs/application/usecases/delete-blog-by-id.usecase';
+import { DeleteQuestionByIdCommand } from '../application/usecases/delete-question-by-id.usecase';
 
 @ApiTags('Quiz SA API endpoints')
 @Controller('sa/quiz/questions')
@@ -35,7 +38,7 @@ export class SaQuizGameController {
     async getAllQuestions(
         @Query() queryParams: GetQuestionsQueryParamsInputDto,
     ): Promise<PaginatedQuestionViewDto> {
-        console.log("внутри контроллера: ", queryParams);
+        // console.log('что пришло внутрь контроллера: ', queryParams);
         return this.queryBus.execute<PaginatedQuestionViewDto>(
             new GetAllQuestionsQuery(queryParams),
         );
@@ -54,6 +57,17 @@ export class SaQuizGameController {
 
         return this.queryBus.execute<SQLQuestionViewDto>(
             new GetQuestionByIdQuery(questionId),
+        );
+    }
+
+
+    // Deletes question record specified by id
+    @UseGuards(BasicAuthGuard)
+    @Delete(':id')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async deleteQuestionById(@Param('id', createUuidPipe('id')) id: string): Promise<void> {
+        return this.commandBus.execute<void>(
+            new DeleteQuestionByIdCommand(id)
         );
     }
 }

@@ -21,4 +21,24 @@ export class QuestionsCommandRepository {
         // возвращаем сгенерированный базой ID (или тот который мы передали внутри доменной сущности)
         return savedEntity.id;
     }
+
+    async SQLfindQuestionById(id: string): Promise<SQLQuestion | null> {
+
+        const questionRow = await this.questionRepository.findOneBy({id: id});
+
+        if (!questionRow) {
+            return null;
+        }
+
+        // восстанавливаем полноценный класс SQLBlog с методами
+        return questionRow.toDomain();
+    }
+
+    async SQLsaveUpdate(question: SQLQuestion): Promise<void> {
+        // сначала конвертируем доменную модель в TypeORM сущность
+        const questionEntity = Question.fromDomainToEntity(question);
+
+        // сохраняем через стандартный .save()
+        await this.questionRepository.save(questionEntity);
+    }
 }

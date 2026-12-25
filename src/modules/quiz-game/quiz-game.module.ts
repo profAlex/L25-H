@@ -7,12 +7,14 @@ import { GetQuestionByIdQueryHandler } from './application/usecases/get-question
 import { QuestionsCommandRepository } from './infrastructure/questions.command-repository';
 import { QuestionsQueryRepository } from './infrastructure/query/questions.query-repository';
 import { GetAllQuestionsQueryHandler } from './application/usecases/get-all-questions.usecase';
+import { DeleteQuestionByIdCommandHandler } from './application/usecases/delete-question-by-id.usecase';
 
 @Module({
     imports: [TypeOrmModule.forFeature([Question])],
 
     controllers: [SaQuizGameController, /*QuizGameController*/],
     providers: [
+        DeleteQuestionByIdCommandHandler,
         GetAllQuestionsQueryHandler,
         CreateQuestionCommandHandler,
         GetQuestionByIdQueryHandler,

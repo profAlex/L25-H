@@ -61,6 +61,7 @@ export class DomainHttpExceptionsFilter implements ExceptionFilter {
             case DomainExceptionCode.EmailNotConfirmed:
             case DomainExceptionCode.PasswordRecoveryCodeExpired:
             case DomainExceptionCode.UserBadRequest:
+            case DomainExceptionCode.QuestionNotFound:
                 return HttpStatus.BAD_REQUEST;
 
             case DomainExceptionCode.Forbidden:

@@ -13,6 +13,7 @@ import {
 } from '../../api/input-dto/get-questions-query-params.input-dto';
 import { PaginatedQuestionViewDto } from '../../api/view-dto/paginated-question.view-dto';
 import { QuestionsSortBy } from '../../api/input-dto/questions-sort-by';
+import { SQLQuestion } from '../../domain/sql-question.entity';
 
 @Injectable()
 export class QuestionsQueryRepository {

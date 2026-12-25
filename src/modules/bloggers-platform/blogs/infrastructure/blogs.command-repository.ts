@@ -158,13 +158,13 @@ export class BlogsCommandRepository {
 
     async SQLfindBlogById(id: string): Promise<SQLBlog | null> {
 
-        const userRow = await this.blogRepository.findOneBy({id: id});
+        const blogRow = await this.blogRepository.findOneBy({id: id});
 
-        if (!userRow) {
+        if (!blogRow) {
             return null;
         }
 
         // восстанавливаем полноценный класс SQLBlog с методами
-        return userRow.toDomain();
+        return blogRow.toDomain();
     }
 }
