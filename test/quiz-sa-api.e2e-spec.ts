@@ -319,4 +319,102 @@ describe('SA Quiz Questions (e2e)', () => {
             });
         });
     });
+
+    describe('DELETE /sa/quiz/questions/:id', () => {
+        const nonExistentUuid = '550e8400-e29b-41d4-a716-446655440000';
+
+        async function createQuestion() {
+            const res = await request(app.getHttpServer())
+                .post('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .send({
+                    body: 'Какой порт по умолчанию использует PostgreSQL?',
+                    correctAnswers: ['5432'],
+                })
+                .expect(201);
+
+            return res.body.id as string;
+        }
+
+        it('должен вернуть 401 без авторизации или с неверным паролем', async () => {
+            const id = await createQuestion();
+
+            await request(app.getHttpServer())
+                .delete(`/sa/quiz/questions/${id}`)
+                .expect(401);
+
+            await request(app.getHttpServer())
+                .delete(`/sa/quiz/questions/${id}`)
+                .set('Authorization', invalidBasicAuth)
+                .expect(401);
+        });
+
+        it('должен вернуть 400 в формате errorsMessages при невалидном UUID', async () => {
+            const res = await request(app.getHttpServer())
+                .delete('/sa/quiz/questions/not-a-uuid')
+                .set('Authorization', validBasicAuth)
+                .expect(400);
+
+            expect(res.body).toMatchObject({
+                errorsMessages: [
+                    {
+                        field: 'id',
+                        message: 'Validation failed (uuid is expected)',
+                    },
+                ],
+            });
+        });
+
+        it('должен вернуть 404, если вопрос с валидным UUID не найден', async () => {
+            await request(app.getHttpServer())
+                .delete(`/sa/quiz/questions/${nonExistentUuid}`)
+                .set('Authorization', validBasicAuth)
+                .expect(404);
+        });
+
+        it('должен выполнить soft-delete (204), проставить deleted_at и скрыть вопрос из GET списка', async () => {
+            const id = await createQuestion();
+
+            await request(app.getHttpServer())
+                .delete(`/sa/quiz/questions/${id}`)
+                .set('Authorization', validBasicAuth)
+                .expect(204);
+
+            // Строка остаётся в таблице, но получает deleted_at
+            const rows = await dataSource.query(
+                'SELECT id, deleted_at, updated_at FROM "questions" WHERE id = $1;',
+                [id],
+            );
+
+            console.log("question.id inside test: ", rows[0].deleted_at);
+            expect(rows).toHaveLength(1);
+            expect(rows[0].deleted_at).not.toBeNull();
+
+            // В списке админки удалённый вопрос не должен возвращаться и учитываться в totalCount
+            const listRes = await request(app.getHttpServer())
+                .get('/sa/quiz/questions')
+                .set('Authorization', validBasicAuth)
+                .expect(200);
+
+            expect(listRes.body.totalCount).toBe(0);
+            expect(listRes.body.items).toHaveLength(0);
+        });
+
+        it('должен вести себя предсказуемо при повторном DELETE по уже удалённому вопросу', async () => {
+            const id = await createQuestion();
+
+            await request(app.getHttpServer())
+                .delete(`/sa/quiz/questions/${id}`)
+                .set('Authorization', validBasicAuth)
+                .expect(204);
+
+            const secondRes = await request(app.getHttpServer())
+                .delete(`/sa/quiz/questions/${id}`)
+                .set('Authorization', validBasicAuth);
+
+            // Сейчас SQLfindQuestionById делает обычный findOneBy({ id }), поэтому повторный DELETE вернёт 404.
+            // Если позже переведёшь репозиторий на фильтр deleted_at IS NULL — поведение останется тем же.
+            expect(secondRes.status).toBe(404);
+        });
+    });
 });

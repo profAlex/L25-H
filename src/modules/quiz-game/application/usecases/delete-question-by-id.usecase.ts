@@ -1,6 +1,5 @@
 import { Command, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { QuestionsCommandRepository } from '../../infrastructure/questions.command-repository';
-import { DeleteBlogByIdCommand } from '../../../bloggers-platform/blogs/application/usecases/delete-blog-by-id.usecase';
 import { DomainException } from '../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../core/exceptions/domain-exception-codes';
 
@@ -22,11 +21,10 @@ export class DeleteQuestionByIdCommandHandler implements ICommandHandler<DeleteQ
 
     async execute(command: DeleteQuestionByIdCommand): Promise<void> {
         const { questionId } = command;
-
         // находим доменную сущность в CommandRepository
         const question = await this.questionsCommandRepository.SQLfindQuestionById(questionId);
 
-        if (!questionId) {
+        if (!question) {
             throw new DomainException({
                 code: DomainExceptionCode.QuestionNotFound,
                 message: `Question with id ${questionId} not found`,
@@ -35,6 +33,8 @@ export class DeleteQuestionByIdCommandHandler implements ICommandHandler<DeleteQ
 
         // вызываем доменный метод у самой сущности (изменяет поля deletedAt)
         question.makeDeleted();
+
+        console.log("After soft delete: ", question);
 
         // сохраняем измененную сущность обратно в БД
         await this.questionsCommandRepository.SQLsaveUpdate(question);

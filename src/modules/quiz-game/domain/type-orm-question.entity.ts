@@ -1,6 +1,6 @@
 import { BaseDBEntity } from '../../../core/postgres_db_entities/baseDBEntity';
 import { Check, Column, Entity } from 'typeorm';
-import { SQLQuestion } from './sql-question.entity';
+import { SQLQuestion } from './domain-sql-question.entity';
 
 @Entity('questions')
 @Check(`char_length("body") >= 10`)
@@ -18,6 +18,7 @@ export class Question extends BaseDBEntity {
     static fromDomainToEntity(domainQuestion: SQLQuestion): Question {
         const question = new Question();
 
+        question.id = domainQuestion.id;
         question.body = domainQuestion.body;
         question.correct_answers = [...domainQuestion.correctAnswers];
         question.published = domainQuestion.published;

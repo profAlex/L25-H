@@ -2,7 +2,7 @@ import { Question } from '../domain/type-orm-question.entity';
 import { Repository } from 'typeorm';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { SQLQuestion } from '../domain/sql-question.entity';
+import { SQLQuestion } from '../domain/domain-sql-question.entity';
 
 @Injectable()
 export class QuestionsCommandRepository {
@@ -30,13 +30,17 @@ export class QuestionsCommandRepository {
             return null;
         }
 
-        // восстанавливаем полноценный класс SQLBlog с методами
+        // console.log("questionRow", questionRow);
+        
+        // восстанавливаем полноценный класс SQLQuestion с методами
         return questionRow.toDomain();
     }
 
     async SQLsaveUpdate(question: SQLQuestion): Promise<void> {
         // сначала конвертируем доменную модель в TypeORM сущность
         const questionEntity = Question.fromDomainToEntity(question);
+
+        // console.log("questionRow after turning it to domain: ", questionEntity);
 
         // сохраняем через стандартный .save()
         await this.questionRepository.save(questionEntity);

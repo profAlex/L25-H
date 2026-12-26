@@ -3,7 +3,7 @@ import { CreateBlogInputDto } from '../../../bloggers-platform/blogs/api/input-d
 import { BlogsCommandRepository } from '../../../bloggers-platform/blogs/infrastructure/blogs.command-repository';
 import { SQLBlog } from '../../../bloggers-platform/blogs/domain/sql-blog.entity';
 import { CreateQuestionInputDto } from '../../api/input-dto/create-question.input-dto';
-import { SQLQuestion } from '../../domain/sql-question.entity';
+import { SQLQuestion } from '../../domain/domain-sql-question.entity';
 import { QuestionsCommandRepository } from '../../infrastructure/questions.command-repository';
 
 export class CreateQuestionCommand extends Command<string> {

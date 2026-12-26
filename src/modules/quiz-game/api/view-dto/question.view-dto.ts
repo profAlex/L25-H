@@ -1,4 +1,4 @@
-import { SQLQuestion } from '../../domain/sql-question.entity';
+import { SQLQuestion } from '../../domain/domain-sql-question.entity';
 
 export interface SQLRawQuestionData {
     id: string;
