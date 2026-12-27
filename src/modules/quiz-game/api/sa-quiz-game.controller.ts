@@ -6,7 +6,7 @@ import {
     HttpCode,
     HttpStatus,
     Param,
-    Post,
+    Post, Put,
     Query,
     UseGuards,
 } from '@nestjs/common';
@@ -22,6 +22,8 @@ import { GetAllQuestionsQuery } from '../application/usecases/get-all-questions.
 import { createUuidPipe } from '../../../core/exceptions/custom-uuid-pipe.exception';
 import { DeleteBlogByIdCommand } from '../../bloggers-platform/blogs/application/usecases/delete-blog-by-id.usecase';
 import { DeleteQuestionByIdCommand } from '../application/usecases/delete-question-by-id.usecase';
+import { UpdateQuestionByIdCommand } from '../application/usecases/update-question-by-id.usecase';
+import { UpdateQuestionInputDto } from '../domain/domain-sql-question.entity';
 
 @ApiTags('Quiz SA API endpoints')
 @Controller('sa/quiz/questions')
@@ -68,6 +70,19 @@ export class SaQuizGameController {
     async deleteQuestionById(@Param('id', createUuidPipe('id')) id: string): Promise<void> {
         return this.commandBus.execute<void>(
             new DeleteQuestionByIdCommand(id)
+        );
+    }
+
+    // Update existing question by user id and blog id with SQLUpdatePostInputDto
+    @UseGuards(BasicAuthGuard)
+    @Put(':questionId')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async updateQuestionById(
+        @Param('questionId', createUuidPipe('id')) questionId: string,
+        @Body() body: UpdateQuestionInputDto,
+    ): Promise<void> {
+        return this.commandBus.execute<void>(
+            new UpdateQuestionByIdCommand(questionId, body),
         );
     }
 }

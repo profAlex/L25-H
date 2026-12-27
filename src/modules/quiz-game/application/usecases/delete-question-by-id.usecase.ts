@@ -34,7 +34,7 @@ export class DeleteQuestionByIdCommandHandler implements ICommandHandler<DeleteQ
         // вызываем доменный метод у самой сущности (изменяет поля deletedAt)
         question.makeDeleted();
 
-        console.log("After soft delete: ", question);
+        // console.log("After soft delete: ", question);
 
         // сохраняем измененную сущность обратно в БД
         await this.questionsCommandRepository.SQLsaveUpdate(question);

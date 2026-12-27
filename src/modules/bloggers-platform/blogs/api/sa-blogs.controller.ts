@@ -37,6 +37,7 @@ import {
 } from '../application/usecases/update-post-by-blog-id-post-id.usecase';
 import { DeleteBlogByIdCommand } from '../application/usecases/delete-blog-by-id.usecase';
 import { DeletePostByBlogIdPostIdCommand } from '../application/usecases/delete-post-by-blog-id-post-id.usecase';
+import { createUuidPipe } from '../../../../core/exceptions/custom-uuid-pipe.exception';
 
 @ApiTags('SA Blogs endpoint')
 @Controller('sa/blogs')
@@ -146,8 +147,8 @@ export class SaBlogsController {
     @Put(':blogId/posts/:postId')
     @HttpCode(HttpStatus.NO_CONTENT)
     async updatePostByBlogIdAndPostId(
-        @Param('blogId', new ParseUUIDPipe()) blogId: string,
-        @Param('postId', new ParseUUIDPipe()) postId: string,
+        @Param('blogId', createUuidPipe('id')) blogId: string,
+        @Param('postId', createUuidPipe('id')) postId: string,
         @Body() body: SQLUpdatePostInputDto,
     ): Promise<void> {
         return this.commandBus.execute<void>(
@@ -161,8 +162,8 @@ export class SaBlogsController {
     @Delete(':blogId/posts/:postId')
     @HttpCode(HttpStatus.NO_CONTENT)
     async deletePostByBlogIdAndPostId(
-        @Param('blogId', new ParseUUIDPipe()) blogId: string,
-        @Param('postId', new ParseUUIDPipe()) postId: string,
+        @Param('blogId', createUuidPipe('id')) blogId: string,
+        @Param('postId', createUuidPipe('id')) postId: string,
     ): Promise<void> {
         return this.commandBus.execute<void>(
             new DeletePostByBlogIdPostIdCommand(blogId, postId),
